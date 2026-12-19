@@ -1,0 +1,44 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/joho/godotenv"
+)
+
+type Post struct {
+	Title   string `json:"title"`
+	Content string `json:"content"`
+	User_id int    `json:"user_id"`
+}
+type Comment struct {
+	PostID  int    `json:"post_id"`
+	Content string `json:"content"`
+	User_id int    `json:"user_id"`
+}
+type User struct {
+	Username       string `json:"username"`
+	User_id        int    `json:"user_id"`
+	HashedPassword string `json:"password"`
+}
+
+func main() {
+	//loading my env file keys as variables
+	err := godotenv.Load()
+	if err != nil {
+		log.Fatal("loading .env:", err)
+	}
+	//setting up a connection pool to my supabase database
+	ctx := context.Background()
+	database := os.Getenv("SUPABASE_URL")
+	pool, err := pgxpool.New(ctx, database)
+	//declaring a new router to parse and read requests
+	mux := http.NewServeMux()
+
+	log.Println("Server starting on :8080...")
+	log.Fatal(http.ListenAndServe(":8080", mux))
+}
