@@ -38,7 +38,14 @@ func main() {
 	pool, err := pgxpool.New(ctx, database)
 	//declaring a new router to parse and read requests
 	mux := http.NewServeMux()
-
+	//registering my routes
+	mux.HandleFunc("POST /newpost", NewPost)
+	mux.HandleFunc("POST /newsignup", SignUp)
+	mux.HandleFunc("POST /login", Login)
+	mux.HandleFunc("POST /listposts", Topics)
+	mux.HandleFunc("POST /showuser", ShowUser)
+	mux.HandleFunc("POST /edit /posts", EditPost)
+	mux.HandleFunc("POST /edit /comments", EditComment)
 	log.Println("Server starting on :8080...")
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
