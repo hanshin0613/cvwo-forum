@@ -10,6 +10,8 @@ import (
 	"github.com/joho/godotenv"
 )
 
+var pool *pgxpool.Pool
+
 type Post struct {
 	ID          int    `json:"postid"`
 	Title       string `json:"title"`
@@ -26,7 +28,8 @@ type Comment struct {
 type User struct {
 	Username       string `json:"username"`
 	User_id        int    `json:"user_id"`
-	HashedPassword []byte `json:"password"`
+	Password       string `json:"password"`
+	HashedPassword []byte `json:"-"`
 }
 
 func main() {
@@ -38,7 +41,7 @@ func main() {
 	//setting up a connection pool to my supabase database
 	ctx := context.Background()
 	database := os.Getenv("SUPABASE_URL")
-	pool, err := pgxpool.New(ctx, database)
+	pool, err = pgxpool.New(ctx, database)
 	//declaring a new router to parse and read requests
 	mux := http.NewServeMux()
 	//registering my routes
