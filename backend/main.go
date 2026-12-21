@@ -27,7 +27,7 @@ type Comment struct {
 }
 type User struct {
 	Username       string `json:"username"`
-	User_id        int    `json:"user_id"`
+	User_id        int64  `json:"user_id"`
 	Password       string `json:"password"`
 	HashedPassword []byte `json:"-"`
 }
