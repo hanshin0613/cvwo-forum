@@ -45,13 +45,22 @@ func main() {
 	//declaring a new router to parse and read requests
 	mux := http.NewServeMux()
 	//registering my routes
-	mux.HandleFunc("POST /newpost", NewPost)
-	mux.HandleFunc("POST /newsignup", SignUp)
+	//signup login logout show ownself
+	mux.HandleFunc("POST /signup", SignUp)
 	mux.HandleFunc("POST /login", Login)
-	mux.HandleFunc("GET /listposts", Topics)
-	mux.HandleFunc("GET /showuser", ShowUser)
-	mux.HandleFunc("POST /edit/posts", EditPost)
-	mux.HandleFunc("POST /edit/comments", EditComment)
+	mux.HandleFunc("POST /logout", Logout)
+	mux.HandleFunc("GET /me", ShowUser)
+	//posts
+	mux.HandleFunc("POST /posts", NewPost)
+	mux.HandleFunc("GET /posts/{id}", RetrieveAPost)
+	mux.HandleFunc("PUT /posts/{id}", EditPost)
+	mux.HandleFunc("GET /category/{id}/posts", ListPosts)
+	mux.HandleFunc("DELETE /posts/{id}", DeletePost)
+	//comments
+	mux.HandleFunc("PUT /comments/{id}", EditComment)
+	mux.HandleFunc("POST /posts/{id}/comments", NewComment)
+	mux.HandleFunc("GET /posts/{id}/comments", ListComment)
+	mux.HandleFunc("DELETE /comments/{id}", DeleteComment)
 	log.Println("Server starting on :8080...")
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
