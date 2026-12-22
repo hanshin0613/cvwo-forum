@@ -16,14 +16,14 @@ type Post struct {
 	ID          int    `json:"postid"`
 	Title       string `json:"title"`
 	Content     string `json:"content"`
-	User_id     int    `json:"user_id"`
+	User_id     int64  `json:"user_id"`
 	Category_id int    `json:"category_id"`
 	Image_url   string `json:"imgurl"`
 }
 type Comment struct {
 	PostID  int    `json:"post_id"`
 	Content string `json:"content"`
-	User_id int    `json:"user_id"`
+	User_id int64  `json:"user_id"`
 }
 type User struct {
 	Username       string `json:"username"`

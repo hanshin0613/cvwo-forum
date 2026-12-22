@@ -6,8 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -19,9 +21,7 @@ func SessionIdCheck(ctx context.Context, session_id string) (user_id int64, err 
 	temp2 := hex.EncodeToString(temp1[:])
 	fault := pool.QueryRow(ctx, "SELECT user_id from sessions WHERE id = $1 AND expires_at > now()", temp2).Scan(&id)
 	if fault != nil {
-		log.Println("Expired session")
-		http.Error(w, "expired session id", http.StatusBadRequest)
-		return
+		return 0, errors.New("Session id is expired")
 	}
 	return id, nil
 }
@@ -31,9 +31,10 @@ func NewPost(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	err := json.NewDecoder(r.Body).Decode(&post)
 	if err != nil {
-		http.Error(w, "invalid post", http.StatusBadRequest)
+		http.Error(w, "empty post", http.StatusBadRequest)
 		return
 	}
+	//check if title is empty
 	//use the session cookie to find the poster's user id
 	cookie_received, err := r.Cookie("session_id")
 	if err != nil {
@@ -41,14 +42,20 @@ func NewPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user_id, err := SessionIdCheck(ctx, cookie_received.Value)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
 
 	//insert post into table after getting user_id
 	err = pool.QueryRow(ctx, "INSERT into posts (category_id, user_id, title, body, image_url) VALUES ($1,$2,$3,$4,$5) RETURNING id", post.Category_id, user_id, post.Title, post.Content, post.Image_url).Scan(&post.ID)
 	if err != nil {
 		log.Println("insert post:", err)
-		http.Error(w, "cant insert post", http.StatusBadRequest)
+		http.Error(w, "cant insert post", http.StatusInternalServerError)
 		return
 	}
+	post.User_id = user_id
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(post)
@@ -64,13 +71,26 @@ func SignUp(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error with signup request", http.StatusBadRequest)
 		return
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(user.HashedPassword), bcrypt.DefaultCost)
+
+	//check if the input is valid, no empty name or pw will be accepted
+	if strings.Trim(user.Username, "") == "" || user.Password == "" {
+		log.Println("empty username or pw", err)
+		http.Error(w, "empty username or pw", http.StatusUnauthorized)
+		return
+	}
+	//check for minimum password length of 4
+	if len(user.Password) < 4 {
+		log.Println("password too short", err)
+		http.Error(w, "password too short", http.StatusUnauthorized)
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 	if err != nil {
 		log.Println("Given password is too long to encrypt", err)
 		http.Error(w, "password too long at signup", http.StatusBadRequest)
 		return
 	}
-	//replace the password in user
+	//insert the hashed password in user
 	user.HashedPassword = hash
 	//now insert the details into supabase table
 	_, err = pool.Exec(ctx, "INSERT into users (username ,password_hash) VALUES ($1,$2)", user.Username, user.HashedPassword)
@@ -79,9 +99,7 @@ func SignUp(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "backend error with signup", http.StatusConflict)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-
 }
 
 func Login(w http.ResponseWriter, r *http.Request) {
