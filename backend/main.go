@@ -20,6 +20,13 @@ type Post struct {
 	Category_id int    `json:"category_id"`
 	Image_url   string `json:"imgurl"`
 }
+type PostToBeSentToFrontend struct {
+	ID          int    `json:"postid"`
+	Title       string `json:"title"`
+	Content     string `json:"content"`
+	Category_id int    `json:"category_id"`
+	Image_url   string `json:"imgurl"`
+}
 type Comment struct {
 	PostID  int    `json:"post_id"`
 	Content string `json:"content"`
@@ -46,10 +53,10 @@ func main() {
 	mux := http.NewServeMux()
 	//registering my routes
 	//signup login logout show ownself
-	mux.HandleFunc("POST /signup", SignUp)
-	mux.HandleFunc("POST /login", Login)
+	mux.HandleFunc("POST /signup", SignUp) // done
+	mux.HandleFunc("POST /login", Login)   // done
 	mux.HandleFunc("POST /logout", Logout)
-	mux.HandleFunc("GET /me", ShowUser)
+	mux.HandleFunc("GET /me", ShowUser) //done
 	//posts
 	mux.HandleFunc("POST /posts", NewPost)
 	mux.HandleFunc("GET /posts/{id}", RetrieveAPost)
